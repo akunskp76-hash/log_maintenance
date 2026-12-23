@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+   <script>
+    // =========================================================================
+    // TEMPEL HTTP URL POWER AUTOMATE ANDA DI SINI
+    // =========================================================================
+    const POWER_AUTOMATE_URL = "https://default5bdb907ff0634b6d91eb1b7daa64c2.07.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/d79d29e149d1416dbe84705b88a79efe/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=L-CnsSu5bR82AWz3EfDXZud3STDa43-O2ednupugyLI";
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Log Pekerjaan Maintenance</title>
@@ -216,8 +222,10 @@
       justify-content: space-between;
     }
 
-    .suggestion-item:hover {
-      background-color: #f0f9ff;
+    .suggestion-item:hover,
+    .suggestion-item.active {
+      background-color: #e0f2fe;
+      font-weight: 600;
     }
 
     .suggestion-area {
@@ -290,10 +298,10 @@
   // =========================================================================
   // 1. GANTI DENGAN HTTP URL DARI POWER AUTOMATE ANDA
   // =========================================================================
-  const POWER_AUTOMATE_URL = "https://default5bdb907ff0634b6d91eb1b7daa64c2.07.environment.api.powerplatform.com/powerautomate/automations/direct/cu/11/workflows/d79d29e149d1416dbe84705b88a79efe/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=L-CnsSu5bR82AWz3EfDXZud3STDa43-O2ednupugyLI";
+  const POWER_AUTOMATE_URL = "TEMPEL_URL_HTTP_ANDA_DI_SINI";
 
   // =========================================================================
-  // 2. DAFTAR MASTER MESIN (Silakan lengkapi sesuai Master_Mesin Anda)
+  // 2. DAFTAR MASTER MESIN LENGKAP
   // =========================================================================
   const MASTER_MESIN = [
     { nama: "SMS 1", area: "Packing", alias: "sms1" },
@@ -332,9 +340,8 @@
     { nama: "Silo Matang", area: "Non Packing", alias: "silomatang" },
     { nama: "Degassing", area: "Non Packing", alias: "degassing, silo degassing, tangki degassing" },
     { nama: "Gericke", area: "Non Packing", alias: "gericke, mixer, feeder gericke" },
-    { nama: "Moveable", area: "Packing", alias: "moveable, conveyor, belt, portabel, mesin sealing, vacuum chamber" }
+    { nama: "Moveable", area: "Non Packing", alias: "moveable, conveyor, belt, portabel, mesin sealing, vacuum chamber" }
   ];
-
 
   // =========================================================================
   // UTILITAS TANGGAL & WEEK
@@ -377,7 +384,7 @@
   });
 
   // =========================================================================
-  // MULTI-ROW & AUTOCOMPLETE MESIN
+  // MULTI-ROW (ASCENDING + AUTO-SCROLL) & AUTOCOMPLETE KEYBOARD
   // =========================================================================
   const itemsContainer = document.getElementById("itemsContainer");
   let rowCounter = 0;
@@ -385,13 +392,13 @@
   function updateRowNumbers() {
     const cards = itemsContainer.querySelectorAll(".item-card");
     cards.forEach((card, index) => {
-      card.querySelector(".card-title").textContent = `Pekerjaan #${cards.length - index}`;
+      card.querySelector(".card-title").textContent = `Pekerjaan #${index + 1}`;
       const removeBtn = card.querySelector(".btn-remove");
       removeBtn.style.display = cards.length > 1 ? "inline-block" : "none";
     });
   }
 
-  function createRow() {
+  function createRow(shouldScroll = false) {
     rowCounter++;
     const card = document.createElement("div");
     card.className = "card item-card";
@@ -439,14 +446,25 @@
       updateRowNumbers();
     });
 
-    // Logika Autocomplete
+    // Logika Autocomplete (Support Mouse + Keyboard Arrow & Enter)
     const inpMesin = card.querySelector(".inp-mesin");
     const inpArea = card.querySelector(".inp-area");
     const suggestionsBox = card.querySelector(".suggestions");
+    let currentFocus = -1;
+
+    function addActive(items) {
+      if (!items || items.length === 0) return;
+      Array.from(items).forEach(el => el.classList.remove("active"));
+      if (currentFocus >= items.length) currentFocus = 0;
+      if (currentFocus < 0) currentFocus = items.length - 1;
+      items[currentFocus].classList.add("active");
+      items[currentFocus].scrollIntoView({ block: "nearest" });
+    }
 
     inpMesin.addEventListener("input", () => {
       const q = inpMesin.value.trim().toLowerCase();
       suggestionsBox.innerHTML = "";
+      currentFocus = -1;
       if (!q) {
         suggestionsBox.style.display = "none";
         return;
@@ -470,11 +488,37 @@
           inpMesin.value = m.nama;
           inpArea.value = m.area;
           suggestionsBox.style.display = "none";
+          currentFocus = -1;
         });
         suggestionsBox.appendChild(div);
       });
 
       suggestionsBox.style.display = "block";
+    });
+
+    inpMesin.addEventListener("keydown", (e) => {
+      const items = suggestionsBox.getElementsByClassName("suggestion-item");
+      if (suggestionsBox.style.display !== "block" || items.length === 0) return;
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        currentFocus++;
+        addActive(items);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        currentFocus--;
+        addActive(items);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (currentFocus > -1 && items[currentFocus]) {
+          items[currentFocus].click();
+        } else {
+          items[0].click();
+        }
+      } else if (e.key === "Escape") {
+        suggestionsBox.style.display = "none";
+        currentFocus = -1;
+      }
     });
 
     // Tutup dropdown jika klik di luar
@@ -484,11 +528,19 @@
       }
     });
 
-    itemsContainer.prepend(card);
+    itemsContainer.appendChild(card);
     updateRowNumbers();
+
+    // Auto-scroll ke baris baru & fokus ke input Mesin
+    if (shouldScroll) {
+      setTimeout(() => {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        inpMesin.focus();
+      }, 100);
+    }
   }
 
-  document.getElementById("btnAddRow").addEventListener("click", createRow);
+  document.getElementById("btnAddRow").addEventListener("click", () => createRow(true));
 
   // =========================================================================
   // NOTIFIKASI TOAST & SUBMIT FORM
@@ -544,7 +596,7 @@
         itemsContainer.innerHTML = "";
         rowCounter = 0;
         setDefaultDate();
-        createRow();
+        createRow(false);
       } else {
         throw new Error(`HTTP ${response.status}`);
       }
@@ -559,7 +611,7 @@
 
   // Inisialisasi awal
   setDefaultDate();
-  createRow();
+  createRow(false);
 </script>
 
 </body>
