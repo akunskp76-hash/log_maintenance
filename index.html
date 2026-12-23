@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log Pekerjaan Maintenance</title>
+  <style>
+    :root {
+      --primary: #1b365d;
+      --primary-hover: #142847;
+      --accent: #0ea5e9;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    header {
+      background-color: var(--primary);
+      color: white;
+      padding: 16px 20px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 20px auto;
+      padding: 0 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .card-title {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--primary);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background-color: #fff;
+      transition: border-color 0.2s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.15);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .btn-remove {
+      background: #fee2e2;
+      color: var(--danger);
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-remove:hover {
+      background: #fecaca;
+    }
+
+    .btn-add {
+      width: 100%;
+      padding: 12px;
+      background-color: #e0f2fe;
+      color: #0369a1;
+      border: 1px dashed #38bdf8;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 16px;
+    }
+
+    .btn-add:hover {
+      background-color: #bae6fd;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .btn-submit:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-submit:disabled {
+      background-color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* Autocomplete dropdown */
+    .suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      max-height: 180px;
+      overflow-y: auto;
+      z-index: 50;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      display: none;
+    }
+
+    .suggestion-item {
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .suggestion-item:hover {
+      background-color: #f0f9ff;
+    }
+
+    .suggestion-area {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 20px;
+      border-radius: 8px;
+      color: white;
+      font-weight: 600;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      display: none;
+      z-index: 999;
+      text-align: center;
+      min-width: 260px;
+    }
+
+    .toast.success { background-color: var(--success); }
+    .toast.error { background-color: var(--danger); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Log Pekerjaan Maintenance</h1>
+</header>
+
+<div class="container">
+  <form id="logForm">
+    <!-- Header Info: Tanggal, Week, Shift -->
+    <div class="card">
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="tanggalFinal">Tanggal Pekerjaan</label>
+          <input type="date" id="tanggalFinal" required />
+        </div>
+        <div class="form-group">
+          <label for="week">Week (Otomatis)</label>
+          <input type="text" id="week" readonly style="background-color: #f8fafc;" />
+        </div>
+        <div class="form-group">
+          <label for="shift">Shift</label>
+          <select id="shift" required>
+            <option value="Shift 1">Shift 1</option>
+            <option value="Shift 2">Shift 2</option>
+            <option value="Shift 3">Shift 3</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Container untuk baris-baris pekerjaan -->
+    <div id="itemsContainer"></div>
+
+    <button type="button" class="btn-add" id="btnAddRow">+ Tambah Pekerjaan</button>
+    <button type="submit" class="btn-submit" id="btnSubmit">Kirim Semua</button>
+  </form>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  // =========================================================================
+  // 1. GANTI DENGAN HTTP URL DARI POWER AUTOMATE ANDA
+  // =========================================================================
+  const POWER_AUTOMATE_URL = "https://default5bdb907ff0634b6d91eb1b7daa64c2.07.environment.api.powerplatform.com/powerautomate/automations/direct/cu/11/workflows/d79d29e149d1416dbe84705b88a79efe/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=L-CnsSu5bR82AWz3EfDXZud3STDa43-O2ednupugyLI";
+
+  // =========================================================================
+  // 2. DAFTAR MASTER MESIN (Silakan lengkapi sesuai Master_Mesin Anda)
+  // =========================================================================
+  const MASTER_MESIN = [
+    { nama: "SMS 1", area: "Packing", alias: "sms1" },
+    { nama: "SMS 2", area: "Packing", alias: "sms2" },
+    { nama: "SMS 3", area: "Packing", alias: "sms3" },
+    { nama: "SMS 4", area: "Packing", alias: "sms4" },
+    { nama: "SMS 5", area: "Packing", alias: "sms5" },
+    { nama: "SMS 6", area: "Packing", alias: "sms6" },
+    { nama: "SMS 7", area: "Packing", alias: "sms7" },
+    { nama: "SMS 8", area: "Packing", alias: "sms8" },
+    { nama: "SMS 9", area: "Packing", alias: "sms9" },
+    { nama: "SMS 10", area: "Packing", alias: "sms10" },
+    { nama: "SMS 11", area: "Packing", alias: "sms11" },
+    { nama: "SMS 12", area: "Packing", alias: "sms12" },
+    { nama: "SP6 1", area: "Packing", alias: "sp61" },
+    { nama: "SP6 2", area: "Packing", alias: "sp62" },
+    { nama: "SP6 3", area: "Packing", alias: "sp63" },
+    { nama: "SP6 4", area: "Packing", alias: "sp64" },
+    { nama: "SP6 8", area: "Packing", alias: "sp68" },
+    { nama: "SVE 1", area: "Packing", alias: "sve1" },
+    { nama: "SVE 2", area: "Packing", alias: "sve2" },
+    { nama: "Drip", area: "Packing", alias: "drip" },
+    { nama: "Capsule", area: "Packing", alias: "capsule" },
+    { nama: "Line A", area: "Packing", alias: "linea, screw line a, auger a" },
+    { nama: "Line B", area: "Packing", alias: "lineb, screw sms 1-3, feeder line b" },
+    { nama: "Line C", area: "Packing", alias: "linec, screw line c, auger c" },
+    { nama: "Roaster", area: "Non Packing", alias: "roaster" },
+    { nama: "Chaff", area: "Non Packing", alias: "chaff" },
+    { nama: "Grinder", area: "Non Packing", alias: "grinder" },
+    { nama: "Shifter A", area: "Non Packing", alias: "shiftera, shifiter a, ayak a" },
+    { nama: "Shifter B", area: "Non Packing", alias: "shifterb, shifiter b, ayak b" },
+    { nama: "Shifter C", area: "Non Packing", alias: "shifterc, shifiter c, ayak c" },
+    { nama: "Shifter D", area: "Non Packing", alias: "shifterd, shifiter d, ayak d" },
+    { nama: "RMP", area: "Non Packing", alias: "rmp" },
+    { nama: "Silo Mentah", area: "Non Packing", alias: "silomentah" },
+    { nama: "Silo Matang", area: "Non Packing", alias: "silomatang" },
+    { nama: "Degassing", area: "Non Packing", alias: "degassing, silo degassing, tangki degassing" },
+    { nama: "Gericke", area: "Non Packing", alias: "gericke, mixer, feeder gericke" },
+    { nama: "Moveable", area: "Packing", alias: "moveable, conveyor, belt, portabel, mesin sealing, vacuum chamber" }
+  ];
+
+
+  // =========================================================================
+  // UTILITAS TANGGAL & WEEK
+  // =========================================================================
+  const tanggalInput = document.getElementById("tanggalFinal");
+  const weekInput = document.getElementById("week");
+
+  function getISOWeek(dateString) {
+    const date = new Date(dateString + "T00:00:00");
+    const target = new Date(date.valueOf());
+    const dayNr = (date.getDay() + 6) % 7;
+    target.setDate(target.getDate() - dayNr + 3);
+    const firstThursday = target.valueOf();
+    target.setMonth(0, 1);
+    if (target.getDay() !== 4) {
+      target.setMonth(0, 1 + ((4 - target.getDay()) + 7) % 7);
+    }
+    const weekNumber = 1 + Math.ceil((firstThursday - target) / 604800000);
+    return "W" + weekNumber;
+  }
+
+  function formatTanggalToMMDDYYYY(dateString) {
+    const [yyyy, mm, dd] = dateString.split("-");
+    return `${mm}/${dd}/${yyyy}`;
+  }
+
+  function setDefaultDate() {
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, "0");
+    const dd = String(today.getDate()).padStart(2, "0");
+    tanggalInput.value = `${yyyy}-${mm}-${dd}`;
+    weekInput.value = getISOWeek(tanggalInput.value);
+  }
+
+  tanggalInput.addEventListener("change", () => {
+    if (tanggalInput.value) {
+      weekInput.value = getISOWeek(tanggalInput.value);
+    }
+  });
+
+  // =========================================================================
+  // MULTI-ROW & AUTOCOMPLETE MESIN
+  // =========================================================================
+  const itemsContainer = document.getElementById("itemsContainer");
+  let rowCounter = 0;
+
+  function updateRowNumbers() {
+    const cards = itemsContainer.querySelectorAll(".item-card");
+    cards.forEach((card, index) => {
+      card.querySelector(".card-title").textContent = `Pekerjaan #${cards.length - index}`;
+      const removeBtn = card.querySelector(".btn-remove");
+      removeBtn.style.display = cards.length > 1 ? "inline-block" : "none";
+    });
+  }
+
+  function createRow() {
+    rowCounter++;
+    const card = document.createElement("div");
+    card.className = "card item-card";
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="card-title">Pekerjaan #${rowCounter}</span>
+        <button type="button" class="btn-remove">Hapus</button>
+      </div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label>Mesin</label>
+          <input type="text" class="inp-mesin" placeholder="Ketik nama mesin..." autocomplete="off" required />
+          <div class="suggestions"></div>
+        </div>
+        <div class="form-group">
+          <label>Area</label>
+          <input type="text" class="inp-area" placeholder="Otomatis / ketik area" required />
+        </div>
+        <div class="form-group">
+          <label>Kategori</label>
+          <select class="inp-kategori" required>
+            <option value="MO">MO</option>
+            <option value="PM">PM</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Deskripsi Kendala</label>
+        <textarea class="inp-kendala" placeholder="Jelaskan kendala atau masalah yang terjadi..." required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Penyebab</label>
+        <textarea class="inp-penyebab" placeholder="Apa penyebab kendala tersebut..." required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Penanganan</label>
+        <textarea class="inp-penanganan" placeholder="Tindakan perbaikan / penanganan yang dilakukan..." required></textarea>
+      </div>
+    `;
+
+    // Tombol Hapus
+    card.querySelector(".btn-remove").addEventListener("click", () => {
+      card.remove();
+      updateRowNumbers();
+    });
+
+    // Logika Autocomplete
+    const inpMesin = card.querySelector(".inp-mesin");
+    const inpArea = card.querySelector(".inp-area");
+    const suggestionsBox = card.querySelector(".suggestions");
+
+    inpMesin.addEventListener("input", () => {
+      const q = inpMesin.value.trim().toLowerCase();
+      suggestionsBox.innerHTML = "";
+      if (!q) {
+        suggestionsBox.style.display = "none";
+        return;
+      }
+
+      const matches = MASTER_MESIN.filter(m =>
+        m.nama.toLowerCase().includes(q) ||
+        (m.alias && m.alias.toLowerCase().includes(q))
+      );
+
+      if (matches.length === 0) {
+        suggestionsBox.style.display = "none";
+        return;
+      }
+
+      matches.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "suggestion-item";
+        div.innerHTML = `<span>${m.nama}</span><span class="suggestion-area">${m.area}</span>`;
+        div.addEventListener("click", () => {
+          inpMesin.value = m.nama;
+          inpArea.value = m.area;
+          suggestionsBox.style.display = "none";
+        });
+        suggestionsBox.appendChild(div);
+      });
+
+      suggestionsBox.style.display = "block";
+    });
+
+    // Tutup dropdown jika klik di luar
+    document.addEventListener("click", (e) => {
+      if (!card.contains(e.target)) {
+        suggestionsBox.style.display = "none";
+      }
+    });
+
+    itemsContainer.prepend(card);
+    updateRowNumbers();
+  }
+
+  document.getElementById("btnAddRow").addEventListener("click", createRow);
+
+  // =========================================================================
+  // NOTIFIKASI TOAST & SUBMIT FORM
+  // =========================================================================
+  function showToast(message, type) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.className = `toast ${type}`;
+    toast.style.display = "block";
+    setTimeout(() => {
+      toast.style.display = "none";
+    }, 4000);
+  }
+
+  document.getElementById("logForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    if (POWER_AUTOMATE_URL.includes("TEMPEL_URL_HTTP")) {
+      showToast("Harap masukkan HTTP URL Power Automate di dalam kode index.html terlebih dahulu!", "error");
+      return;
+    }
+
+    const btnSubmit = document.getElementById("btnSubmit");
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = "Mengirim data...";
+
+    const cards = itemsContainer.querySelectorAll(".item-card");
+    const items = Array.from(cards).map(card => ({
+      mesin: card.querySelector(".inp-mesin").value.trim(),
+      area: card.querySelector(".inp-area").value.trim(),
+      kategori: card.querySelector(".inp-kategori").value,
+      deskripsiKendala: card.querySelector(".inp-kendala").value.trim(),
+      penyebab: card.querySelector(".inp-penyebab").value.trim(),
+      penanganan: card.querySelector(".inp-penanganan").value.trim()
+    }));
+
+    const payload = {
+      tanggalFinal: formatTanggalToMMDDYYYY(tanggalInput.value),
+      week: weekInput.value,
+      shift: document.getElementById("shift").value,
+      items: items
+    };
+
+    try {
+      const response = await fetch(POWER_AUTOMATE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.ok) {
+        showToast(`Berhasil mengirim ${items.length} pekerjaan ke Log Maintenance!`, "success");
+        itemsContainer.innerHTML = "";
+        rowCounter = 0;
+        setDefaultDate();
+        createRow();
+      } else {
+        throw new Error(`HTTP ${response.status}`);
+      }
+    } catch (err) {
+      console.error(err);
+      showToast("Gagal mengirim data. Pastikan koneksi internet lancar dan URL benar.", "error");
+    } finally {
+      btnSubmit.disabled = false;
+      btnSubmit.textContent = "Kirim Semua";
+    }
+  });
+
+  // Inisialisasi awal
+  setDefaultDate();
+  createRow();
+</script>
+
+</body>
+</html>
