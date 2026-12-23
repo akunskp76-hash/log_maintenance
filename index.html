@@ -5,6 +5,7 @@
     // =========================================================================
     // TEMPEL HTTP URL POWER AUTOMATE ANDA DI SINI (HANYA DI BARIS INI SAJA)
     // =========================================================================
+    const MASTER_MESIN_URL ="https://default5bdb907ff0634b6d91eb1b7daa64c2.07.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/09/workflows/bd4b49645a114f29a3c50278f96d877f/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=l93ED78lueuuJX6och8qKIPKoF3OnwfPA5x0_R9jCOs";
     const POWER_AUTOMATE_URL = "https://default5bdb907ff0634b6d91eb1b7daa64c2.07.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/d79d29e149d1416dbe84705b88a79efe/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=L-CnsSu5bR82AWz3EfDXZud3STDa43-O2ednupugyLI";
   </script>
 
@@ -293,45 +294,27 @@
   // =========================================================================
   // DAFTAR MASTER MESIN LENGKAP
   // =========================================================================
-  const MASTER_MESIN = [
-    { nama: "SMS 1", area: "Packing", alias: "sms1" },
-    { nama: "SMS 2", area: "Packing", alias: "sms2" },
-    { nama: "SMS 3", area: "Packing", alias: "sms3" },
-    { nama: "SMS 4", area: "Packing", alias: "sms4" },
-    { nama: "SMS 5", area: "Packing", alias: "sms5" },
-    { nama: "SMS 6", area: "Packing", alias: "sms6" },
-    { nama: "SMS 7", area: "Packing", alias: "sms7" },
-    { nama: "SMS 8", area: "Packing", alias: "sms8" },
-    { nama: "SMS 9", area: "Packing", alias: "sms9" },
-    { nama: "SMS 10", area: "Packing", alias: "sms10" },
-    { nama: "SMS 11", area: "Packing", alias: "sms11" },
-    { nama: "SMS 12", area: "Packing", alias: "sms12" },
-    { nama: "SP6 1", area: "Packing", alias: "sp61" },
-    { nama: "SP6 2", area: "Packing", alias: "sp62" },
-    { nama: "SP6 3", area: "Packing", alias: "sp63" },
-    { nama: "SP6 4", area: "Packing", alias: "sp64" },
-    { nama: "SP6 8", area: "Packing", alias: "sp68" },
-    { nama: "SVE 1", area: "Packing", alias: "sve1" },
-    { nama: "SVE 2", area: "Packing", alias: "sve2" },
-    { nama: "Drip", area: "Packing", alias: "drip" },
-    { nama: "Capsule", area: "Packing", alias: "capsule" },
-    { nama: "Line A", area: "Packing", alias: "linea, screw line a, auger a" },
-    { nama: "Line B", area: "Packing", alias: "lineb, screw sms 1-3, feeder line b" },
-    { nama: "Line C", area: "Packing", alias: "linec, screw line c, auger c" },
-    { nama: "Roaster", area: "Non Packing", alias: "roaster" },
-    { nama: "Chaff", area: "Non Packing", alias: "chaff" },
-    { nama: "Grinder", area: "Non Packing", alias: "grinder" },
-    { nama: "Shifter A", area: "Non Packing", alias: "shiftera, shifiter a, ayak a" },
-    { nama: "Shifter B", area: "Non Packing", alias: "shifterb, shifiter b, ayak b" },
-    { nama: "Shifter C", area: "Non Packing", alias: "shifterc, shifiter c, ayak c" },
-    { nama: "Shifter D", area: "Non Packing", alias: "shifterd, shifiter d, ayak d" },
-    { nama: "RMP", area: "Non Packing", alias: "rmp" },
-    { nama: "Silo Mentah", area: "Non Packing", alias: "silomentah" },
-    { nama: "Silo Matang", area: "Non Packing", alias: "silomatang" },
-    { nama: "Degassing", area: "Non Packing", alias: "degassing, silo degassing, tangki degassing" },
-    { nama: "Gericke", area: "Non Packing", alias: "gericke, mixer, feeder gericke" },
-    { nama: "Moveable", area: "Non Packing", alias: "moveable, conveyor, belt, portabel, mesin sealing, vacuum chamber" }
-  ];
+  let MASTER_MESIN = [];
+  
+  async function loadMasterMesin() {
+    try {
+      const res = await fetch(MASTER_MESIN_URL);
+      if (!res.ok) throw new Error("Gagal mengambil Master_Mesin");
+      const data = await res.json();
+      MASTER_MESIN = data
+        .map(item => ({
+          nama: item.nama || "",
+          area: item.area || "",
+          alias: item.alias || ""
+        }))
+        .filter(m => m.nama !== "");
+      console.log("Master_Mesin dimuat:", MASTER_MESIN.length, "data");
+    } catch (err) {
+      console.error("Error loadMasterMesin:", err);
+    }
+  }
+  
+  loadMasterMesin();
 
   // =========================================================================
   // UTILITAS TANGGAL & WEEK
