@@ -6,7 +6,7 @@
     // TEMPEL HTTP URL POWER AUTOMATE ANDA DI SINI (HANYA DI BARIS INI SAJA)
     // =========================================================================
     const MASTER_MESIN_URL = "https://default5bdb907ff0634b6d91eb1b7daa64c2.07.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/09/workflows/bd4b49645a114f29a3c50278f96d877f/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=l93ED78lueuuJX6och8qKIPKoF3OnwfPA5x0_R9jCOs";
-    const POWER_AUTOMATE_URL = "https://default5bdb907ff0634b6d91eb1b7daa64c2.07.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/d79d29e149d1416dbe84705b88a79efe/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=L-CnsSu5bR82AWz3EfDXZud3STDa43-O2ednupugyLI";
+    const POWER_AUTOMATE_URL = "https://default5bdb907ff0634b6d91eb1b7daa64c2.07.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/11/workflows/d79d29e149d1416dbe84705b88a79efe/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=L-CnsSu5bR82AWz3EfDXZud3STDa43-O2ednupugyLI";   
   </script>
 
   <meta charset="UTF-8" />
@@ -92,8 +92,14 @@
       gap: 12px;
     }
 
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
     @media (max-width: 600px) {
-      .grid-3 {
+      .grid-3, .grid-2 {
         grid-template-columns: 1fr;
       }
     }
@@ -132,6 +138,34 @@
       outline: none;
       border-color: var(--accent);
       box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.15);
+    }
+
+    /* Tampilan Week hanya untuk dilihat (tidak bisa diklik/diedit) */
+    .week-display {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--primary);
+      background-color: #f8fafc;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    /* Penanda error jika mesin belum dipilih dari daftar */
+    .input-error {
+      border-color: var(--danger) !important;
+      background-color: #fef2f2 !important;
+    }
+
+    .hint-error {
+      display: none;
+      font-size: 0.78rem;
+      color: var(--danger);
+      margin-top: 4px;
+      font-weight: 500;
     }
 
     textarea {
@@ -268,7 +302,7 @@
 </header>
 
 <div class="container">
-  <form id="logForm">
+  <form id="logForm" novalidate>
     <!-- Header Info: Tanggal, Week, Shift -->
     <div class="card">
       <div class="grid-3">
@@ -277,8 +311,9 @@
           <input type="date" id="tanggalFinal" required />
         </div>
         <div class="form-group">
-          <label for="week">Week (Otomatis)</label>
-          <input type="text" id="week" readonly style="background-color: #f8fafc;" />
+          <label>Week (Otomatis)</label>
+          <div id="weekDisplay" class="week-display">-</div>
+          <input type="hidden" id="week" />
         </div>
         <div class="form-group">
           <label for="shift">Shift</label>
@@ -315,14 +350,15 @@
       const data = await res.json();
       MASTER_MESIN = data
         .map(item => ({
-          nama: item.nama || "",
-          area: item.area || "",
-          alias: item.alias || ""
+          nama: (item.nama || "").trim(),
+          area: (item.area || "").trim(),
+          alias: (item.alias || "").trim()
         }))
         .filter(m => m.nama !== "");
       console.log("Master_Mesin dimuat:", MASTER_MESIN.length, "data");
     } catch (err) {
       console.error("Error loadMasterMesin:", err);
+      showToast("Gagal memuat daftar mesin dari SharePoint.", "error");
     }
   }
   
@@ -333,6 +369,7 @@
   // =========================================================================
   const tanggalInput = document.getElementById("tanggalFinal");
   const weekInput = document.getElementById("week");
+  const weekDisplay = document.getElementById("weekDisplay");
 
   function getISOWeek(dateString) {
     const date = new Date(dateString + "T00:00:00");
@@ -348,6 +385,12 @@
     return "W" + weekNumber;
   }
 
+  function updateWeekValue(dateString) {
+    const w = getISOWeek(dateString);
+    weekInput.value = w;
+    weekDisplay.textContent = w;
+  }
+
   function formatTanggalToMMDDYYYY(dateString) {
     const [yyyy, mm, dd] = dateString.split("-");
     return `${mm}/${dd}/${yyyy}`;
@@ -359,12 +402,12 @@
     const mm = String(today.getMonth() + 1).padStart(2, "0");
     const dd = String(today.getDate()).padStart(2, "0");
     tanggalInput.value = `${yyyy}-${mm}-${dd}`;
-    weekInput.value = getISOWeek(tanggalInput.value);
+    updateWeekValue(tanggalInput.value);
   }
 
   tanggalInput.addEventListener("change", () => {
     if (tanggalInput.value) {
-      weekInput.value = getISOWeek(tanggalInput.value);
+      updateWeekValue(tanggalInput.value);
     }
   });
 
@@ -394,7 +437,7 @@
   }
 
   // =========================================================================
-  // MULTI-ROW (ASCENDING + AUTO-SCROLL) & AUTOCOMPLETE KEYBOARD
+  // MULTI-ROW (ASCENDING + AUTO-SCROLL) & AUTOCOMPLETE WAJIB PILIH
   // =========================================================================
   const itemsContainer = document.getElementById("itemsContainer");
   let rowCounter = 0;
@@ -417,15 +460,13 @@
         <span class="card-title">Pekerjaan #${rowCounter}</span>
         <button type="button" class="btn-remove">Hapus</button>
       </div>
-      <div class="grid-3">
+      <div class="grid-2">
         <div class="form-group">
           <label>Mesin</label>
-          <input type="text" class="inp-mesin" placeholder="Ketik nama mesin..." autocomplete="off" required />
+          <input type="text" class="inp-mesin" placeholder="Ketik lalu pilih dari daftar..." autocomplete="off" required />
+          <input type="hidden" class="inp-area" />
+          <div class="hint-error err-mesin">Wajib pilih nama mesin dari daftar!</div>
           <div class="suggestions"></div>
-        </div>
-        <div class="form-group">
-          <label>Area</label>
-          <input type="text" class="inp-area" placeholder="Otomatis / ketik area" required />
         </div>
         <div class="form-group">
           <label>Kategori</label>
@@ -478,9 +519,10 @@
       reader.readAsDataURL(file);
     });
 
-    // Logika Autocomplete (Support Mouse + Keyboard Arrow & Enter)
+    // Logika Autocomplete Strict (Wajib pilih dari MASTER_MESIN)
     const inpMesin = card.querySelector(".inp-mesin");
     const inpArea = card.querySelector(".inp-area");
+    const errMesin = card.querySelector(".err-mesin");
     const suggestionsBox = card.querySelector(".suggestions");
     let currentFocus = -1;
 
@@ -493,7 +535,21 @@
       items[currentFocus].scrollIntoView({ block: "nearest" });
     }
 
+    function selectMesin(m) {
+      inpMesin.value = m.nama;
+      inpArea.value = m.area;
+      inpMesin.dataset.valid = "true";
+      inpMesin.classList.remove("input-error");
+      errMesin.style.display = "none";
+      suggestionsBox.style.display = "none";
+      currentFocus = -1;
+    }
+
     inpMesin.addEventListener("input", () => {
+      // Begitu user mengetik ulang, status valid di-reset sampai memilih dari daftar
+      inpMesin.dataset.valid = "false";
+      inpArea.value = "";
+
       const q = inpMesin.value.trim().toLowerCase();
       suggestionsBox.innerHTML = "";
       currentFocus = -1;
@@ -516,16 +572,35 @@
         const div = document.createElement("div");
         div.className = "suggestion-item";
         div.innerHTML = `<span>${m.nama}</span><span class="suggestion-area">${m.area}</span>`;
-        div.addEventListener("click", () => {
-          inpMesin.value = m.nama;
-          inpArea.value = m.area;
-          suggestionsBox.style.display = "none";
-          currentFocus = -1;
+        // Pakai mousedown agar tidak kalah cepat dengan event blur
+        div.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          selectMesin(m);
         });
         suggestionsBox.appendChild(div);
       });
 
       suggestionsBox.style.display = "block";
+    });
+
+    // Saat user keluar dari kotak Mesin tanpa memilih dari daftar
+    inpMesin.addEventListener("blur", () => {
+      setTimeout(() => {
+        suggestionsBox.style.display = "none";
+        const val = inpMesin.value.trim();
+        const exactMatch = MASTER_MESIN.find(m => m.nama.toLowerCase() === val.toLowerCase());
+
+        if (exactMatch) {
+          selectMesin(exactMatch);
+        } else if (val !== "") {
+          // Tolak teks asal & tampilkan peringatan
+          inpMesin.value = "";
+          inpArea.value = "";
+          inpMesin.dataset.valid = "false";
+          inpMesin.classList.add("input-error");
+          errMesin.style.display = "block";
+        }
+      }, 150);
     });
 
     inpMesin.addEventListener("keydown", (e) => {
@@ -543,9 +618,9 @@
       } else if (e.key === "Enter") {
         e.preventDefault();
         if (currentFocus > -1 && items[currentFocus]) {
-          items[currentFocus].click();
+          items[currentFocus].dispatchEvent(new MouseEvent("mousedown"));
         } else {
-          items[0].click();
+          items[0].dispatchEvent(new MouseEvent("mousedown"));
         }
       } else if (e.key === "Escape") {
         suggestionsBox.style.display = "none";
@@ -595,12 +670,44 @@
       return;
     }
 
+    // Validasi semua field wajib + pastikan Mesin valid dari MASTER_MESIN
+    const cards = itemsContainer.querySelectorAll(".item-card");
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i];
+      const inpMesin = card.querySelector(".inp-mesin");
+      const inpArea = card.querySelector(".inp-area");
+      const errMesin = card.querySelector(".err-mesin");
+      const kendala = card.querySelector(".inp-kendala");
+      const penyebab = card.querySelector(".inp-penyebab");
+      const penanganan = card.querySelector(".inp-penanganan");
+
+      const exactMatch = MASTER_MESIN.find(
+        m => m.nama.toLowerCase() === inpMesin.value.trim().toLowerCase()
+      );
+
+      if (!exactMatch) {
+        inpMesin.classList.add("input-error");
+        errMesin.style.display = "block";
+        inpMesin.scrollIntoView({ behavior: "smooth", block: "center" });
+        inpMesin.focus();
+        showToast(`Pekerjaan #${i + 1}: Pilih nama mesin dari daftar yang tersedia!`, "error");
+        return;
+      } else {
+        inpMesin.value = exactMatch.nama;
+        inpArea.value = exactMatch.area;
+      }
+
+      if (!kendala.value.trim() || !penyebab.value.trim() || !penanganan.value.trim()) {
+        showToast(`Pekerjaan #${i + 1}: Harap lengkapi Kendala, Penyebab, dan Penanganan.`, "error");
+        return;
+      }
+    }
+
     const btnSubmit = document.getElementById("btnSubmit");
     btnSubmit.disabled = true;
     btnSubmit.textContent = "Mengirim data & foto...";
 
     try {
-      const cards = itemsContainer.querySelectorAll(".item-card");
       const items = await Promise.all(
         Array.from(cards).map(async (card, idx) => {
           const fileInput = card.querySelector(".inp-foto");
